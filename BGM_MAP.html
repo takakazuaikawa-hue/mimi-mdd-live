@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>球場音楽台帳 ｜ BGM配置図</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4eddc;color:#30251b;font:16px/1.65 system-ui,sans-serif}
+main,footer>div{max-width:1000px;margin:auto;padding:24px}main{padding-bottom:165px}
+h1{font: bold 34px serif;margin:8px 0}h2{margin:32px 0 12px;border-bottom:2px solid;padding-bottom:6px}
+small,aside{color:#745735}strong{color:#ac3915}aside{border-left:5px solid #bc4819;padding:10px 15px;background:#fff9eb}
+button,input{font:inherit;color:inherit;padding:6px 10px;background:#fffaef;border:1px solid #c3ae87;border-radius:4px}
+button{cursor:pointer;text-align:left}button:hover,button.active{background:#792f19;color:#fff4dc}
+.row{display:grid;grid-template-columns:28% 1fr 34%;align-items:center;gap:6px;border-bottom:1px solid #cfbea0;padding:7px 0}
+.row button{position:relative;isolation:isolate;overflow-wrap:anywhere}
+.row button:before{content:'';position:absolute;inset:0 auto 0 0;width:var(--bar);background:#d2933244;z-index:-1}
+.row small{padding-left:6px}summary{cursor:pointer;font-weight:bold;padding:9px 0}
+details{border-top:1px solid #cfbea0}[hidden]{display:none}details button{display:block;width:100%;margin-bottom:4px;overflow-wrap:anywhere}
+input{width:100%;margin-bottom:14px}footer{position:fixed;bottom:0;width:100%;background:#282018;color:#f7e8c1;z-index:2}
+footer>div{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 24px}audio{width:100%;max-width:420px;height:40px}
+#now{flex:1 1 240px;overflow-wrap:anywhere}a{color:#823312}
+</style>
+<main>
+<small>改造賭博野球　ミミのマッドドクター・スタジアム　／　2026.12.16</small>
+<h1>球場音楽台帳</h1>
+<p>9フォルダ・68ファイルのうち、<strong>52本（76%）が試合と手術系</strong>。通常の自動選曲では16画面中4画面が無音。スポンサー選びから試合前、幕間まで、シーズン終了を含む6画面と引き分け時に同じ9曲が使われます。</p>
+<aside>特に差が出るのは準備画面。同じ PrepScreen でも、医務室から開くと無音で、故障確認では手術曲が流れます。故障確認からそのまま手術へ進むと曲は続きます。</aside>
+<h2>どこで鳴る？</h2>
+<p>中央の棒は選曲候補の総数。押すと曲目が開きます。同じ選曲候補が続くときは原則そのまま再生。導入と配当は条件別に分けて表示しています。</p>
+<div id="map"></div>
+<p>「試合外」は未分類2曲とシーズン終了7曲を統合したものです。音声バーでランダム再生を始めると、試合に入るまで画面別の選曲より優先されます。対象は battle 以外の31本。無音の指定はBGMだけに適用されます。</p>
+<h2 id="catalog">曲目と試聴</h2>
+<input type="search" placeholder="曲名・フォルダ名・場面で検索" aria-label="曲目を検索">
+<div id="list"></div>
+<small>再生回数の実測は含みません。　<a href="./">ゲームに戻る</a></small>
+</main>
+<footer><div><span id="now">曲名を押して試聴</span><audio controls preload="none"></audio></div></footer>
+<script>
+const pools = {
+  "battle": [
+    "battle/9人揃って俺たちは勝てる.mp3",
+    "battle/exploding-baseball.mp3",
+    "battle/exploding-magma-straight.mp3",
+    "battle/go-on,-even-in-ruins.mp3",
+    "battle/knuckle-rocket-pitch.mp3",
+    "battle/legend-of-the-comeback.mp3",
+    "battle/million-rubber-band-swing.mp3",
+    "battle/mole-carrot-steal.mp3",
+    "battle/mutant-fastball.mp3",
+    "battle/pachinko-run.mp3",
+    "battle/remake-remake-remake.mp3",
+    "battle/seventh-inning-riot-(light-it-up).mp3",
+    "battle/strike-zone-riot.mp3",
+    "battle/why-do-i-fall-apart.mp3",
+    "battle/zombie-baseball-team.mp3",
+    "battle/やめてくれ-(blues-groove-mix).mp3",
+    "battle/ストライク・ゾーン・ライオット.mp3",
+    "battle/セブンスイニング・ライオット（灯をともせ）.mp3",
+    "battle/ゾンビな野球チーム.mp3",
+    "battle/ネオ明治野球団.mp3",
+    "battle/パチンコラン.mp3",
+    "battle/ヒライシンの刃.mp3",
+    "battle/ボロボロでも行く.mp3",
+    "battle/モグラニンジンスティール.mp3",
+    "battle/九回の隅落ち.mp3",
+    "battle/何で壊れちまう.mp3",
+    "battle/壊れたリレー.mp3",
+    "battle/大魔球指混ざり.mp3",
+    "battle/改造改造改造.mp3",
+    "battle/溶解マグマストレート.mp3",
+    "battle/爆裂・賭けろ野球.mp3",
+    "battle/爆裂豪傑道徳逸脱.mp3",
+    "battle/爆裂野球.mp3",
+    "battle/百万ワゴム打法.mp3",
+    "battle/裂ける心臓炉.mp3",
+    "battle/逆転の伝説.mp3",
+    "battle/魔球.mp3"
+  ],
+  "surgery": [
+    "surgery/black-wire-kiss.mp3",
+    "surgery/crash-the-pattern.mp3",
+    "surgery/i-turned-into-pudding-(fun-game-mix).mp3",
+    "surgery/monster-hamster_-average-hitter.mp3",
+    "surgery/quantum-sign.mp3",
+    "surgery/skapank-ghosts.mp3",
+    "surgery/you-turned-into-a-carrot.mp3",
+    "surgery/ニンジンになった君.mp3",
+    "surgery/パターンを壊せ.mp3",
+    "surgery/ブラックワイヤー・キス.mp3",
+    "surgery/プリンになっちゃった-(fun-game-mix).mp3",
+    "surgery/モンスターハムスター・アベレージヒッター.mp3",
+    "surgery/基本原則から.mp3",
+    "surgery/改造大成功？.mp3",
+    "surgery/量子サイン.mp3"
+  ],
+  "クリア": [
+    "クリア/橙ノ改造奇譚.mp3"
+  ],
+  "シーズン終了": [
+    "シーズン終了/あと一歩だ.mp3",
+    "シーズン終了/マッドドクトリーヌ-リアクト-.mp3",
+    "シーズン終了/マッドドクトリーヌ-リトライ-.mp3",
+    "シーズン終了/マッドドクトリーヌ-リベンジ-.mp3",
+    "シーズン終了/マッドドクトリーヌ-リライフ-.mp3",
+    "シーズン終了/マッドドクトリーヌ-リーチ-.mp3",
+    "シーズン終了/改造ナイン.mp3"
+  ],
+  "プロローグ": [
+    "プロローグ/チュートリアル.mp3",
+    "プロローグ/先生、俺を救ってくれ-(game-remix).mp3"
+  ],
+  "九人の原点": [
+    "九人の原点/9人のプロローグ.mp3"
+  ],
+  "九人の原点・二巡目から": [
+    "九人の原点・二巡目から/9人のプロローグ.mp3"
+  ],
+  "未分類": [
+    "未分類/スポンサー選び.mp3",
+    "未分類/先生、俺をコンティニューさせてくれ.mp3"
+  ],
+  "試合結果": [
+    "試合結果/勝利.mp3",
+    "試合結果/敗北.mp3"
+  ]
+}
+pools.試合外 = [...pools.未分類, ...pools.シーズン終了]
+const rows = [
+  ['タイトル',null,'通常無音'],
+  ['導入・初巡','九人の原点','1回再生'],
+  ['導入・二巡目以降','九人の原点・二巡目から','同名の別ファイルを1回再生'],
+  ['出発の願い','試合外','共通の9曲から選曲・ループ'],
+  ['スポンサー選び','試合外','共通の9曲から選曲・ループ'],
+  ['医務室',null,'通常無音'],
+  ['選手一覧',null,'通常無音'],
+  ['選手詳細',null,'通常無音'],
+  ['試合前','試合外','共通の9曲から選曲・ループ'],
+  ['試合','battle','全曲を一度ずつシャッフル。1試合1曲'],
+  ['配当・勝ち／負け','試合結果','勝利／敗北を指定して1回再生。結果不明時は抽選'],
+  ['配当・引き分け','試合外','共通の9曲から選曲・ループ'],
+  ['故障確認','surgery','抽選・ループ'],
+  ['手術','surgery','抽選・ループ'],
+  ['差し入れ','試合外','共通の9曲から選曲・ループ'],
+  ['幕間','試合外','共通の9曲から選曲・ループ'],
+  ['シーズン終了','試合外','共通の9曲から選曲・ループ'],
+  ['エンディング','クリア','ループ'],
+  ['自動割当なし','プロローグ','試合外ランダム再生のみ']
+]
+const get = s => document.querySelector(s)
+const player = get('audio'), search = get('input')
+function add(parent, tag, label = '') {
+  const el = document.createElement(tag)
+  el.textContent = label
+  parent.append(el)
+  return el
+}
+const groups = new Map()
+for (const [scene, folder, mode] of rows) {
+  const row = add(get('#map'), 'div')
+  row.className = 'row'
+  add(row, 'b', scene)
+  if (!folder) add(row, 'strong', '―')
+  else {
+    const files = pools[folder]
+    const button = add(row, 'button', folder + '　' + files.length + '本')
+    button.style.setProperty('--bar', files.length / 37 * 100 + '%')
+    button.onclick = () => {
+      search.value = ''
+      filterList()
+      const group = groups.get(folder)
+      group.open = true
+      group.scrollIntoView({block:'start'})
+    }
+    if (!groups.has(folder)) {
+      const group = add(get('#list'), 'details')
+      groups.set(folder, group)
+      add(group, 'summary', folder + '　' + files.length + '本')
+      add(group, 'small', rows.filter(r => r[1] === folder).map(r => r[0]).join(' ／ '))
+      for (const file of files) {
+        const title = file.split('/').pop().replace(/\.mp3$/i,'').normalize()
+        const track = add(group, 'button', '▶　' + title + (folder === '試合外' ? '　／ ' + file.split('/')[0] : ''))
+        track.onclick = () => {
+          get('.active')?.classList.remove('active')
+          track.classList.add('active')
+          player.src = './assets/audio/bgm/' + file.split('/').map(encodeURIComponent).join('/').replace(/%2C/gi,',')
+          get('#now').textContent = folder + ' ／ ' + title
+          player.play().catch(e => {
+            if (e.name !== 'AbortError') get('#now').textContent = '再生できません。音源の場所を確認してください。'
+          })
+        }
+      }
+    }
+  }
+  add(row, 'small', mode)
+}
+function filterList() {
+  const q = search.value.trim().normalize().toLowerCase()
+  let count = 0
+  for (const [folder, group] of groups) {
+    const scenes = group.querySelector('small').textContent
+    for (const track of group.querySelectorAll('button')) {
+      track.hidden = !(folder + scenes + track.textContent).toLowerCase().includes(q)
+      if (!track.hidden) count++
+    }
+    group.hidden = !group.querySelector('button:not([hidden])')
+    group.open = !!q
+  }
+  get('#catalog').textContent = '曲目と試聴　' + count + '本'
+}
+search.oninput = filterList
+</script>
+</html>
