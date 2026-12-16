@@ -1,4 +1,4 @@
-import{o as _h,p as gp,q as bp}from"./index-ClVk82_5.js";/**
+import{o as _h,p as gp,q as bp}from"./index-BntAba0S.js";/**
  * @license
  * Copyright 2010-2024 Three.js Authors
  * SPDX-License-Identifier: MIT
