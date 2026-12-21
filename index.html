@@ -8,10 +8,10 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0a0a0a" />
-    <title>ミミのマッドドクター・スタジアム</title>
+    <title>ミミのマッドドクター・スタジアム　爆裂改造賭博野球</title>
     <!--
       読込みの間の一枚（2026-12-12 十六巡目：遅い回線で初めて来た人は、6 秒の黒い画面の後、絵の無い文字だけのタイトルを見ていた）。
-      ゲームの本体（約 0.9MB）より先に、タイトルの絵のいちばん軽い版（三枚で約 80KB。scripts/genTitleTiny.mjs が作る）を読み、
+      ゲームの本体（約 0.9MB）より先に、タイトルの絵のいちばん軽い版（二枚。scripts/genTitleTiny.mjs が作る）を読み、
       タイトルと同じ置き方で出しておく。本体が動き出すと、React がこの中身を差し替える（同じ絵が同じ場所に出るので、切れ目が見えない）。
       道は相対（GitHub Pages のサブパスでも動く）。Vite に道を書き換えさせないよう、絵の道は下の小さな script で入れる。
     -->
@@ -19,10 +19,8 @@
       #root > .boot { position: fixed; inset: 0; overflow: hidden; background: #0a0705; }
       #root > .boot > .boot__stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; }
       .boot__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-      .boot__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 7, 5, 0.15), rgba(10, 7, 5, 0.45)); }
-      .boot__logo { position: absolute; top: 20px; left: 360px; width: 560px; height: auto; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.6)); }
-      .boot__mimi { position: absolute; left: 50%; bottom: -7px; height: 470px; width: auto; transform: translateX(-50%); filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.7)); }
-      .boot__note { position: absolute; right: 56px; bottom: 64px; margin: 0; color: #efe6d2; font: 700 16px/1.4 sans-serif; letter-spacing: 0.24em; text-shadow: 0 2px 8px rgba(10, 7, 5, 0.9); }
+      .boot__logo { position: absolute; top: 5px; left: 362px; width: 556px; height: auto; filter: drop-shadow(0 6px 8px #622b0d2e); }
+      .boot__note { position: absolute; left: 56px; bottom: 87px; margin: 0; color: #efe6d2; font: 700 16px/1.4 sans-serif; letter-spacing: 4px; text-shadow: 0 2px 4px #100906; background: #140c08da; padding: 10px 18px; }
       .boot__note i { display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: #e8560c; vertical-align: 2px; animation: boot-blink 1.1s ease-in-out infinite; }
       .boot img[data-src]:not([src]) { visibility: hidden; }
       @keyframes boot-blink { 50% { opacity: 0.25; } }
@@ -30,10 +28,9 @@
     </style>
     <script>
       (function () {
-        // 先に読む三枚（タイトルの最初の絵と同じ物）。
+        // 先に読む二枚（タイトルの最初の絵と同じ物）。
         var art = {
-          bg: './assets/asset_pack_v3/backgrounds/bg_title_a_tiny.webp',
-          mimi: './assets/characters/v5/mimi_doctor_tiny.webp',
+          bg: './assets/title/bowl_tiny.webp',
           logo: './assets/logos/title_logo_tiny.webp'
         };
         for (var k in art) {
@@ -47,15 +44,13 @@
         window.__bootArt = art;
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-Bu_aaOwd.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CvFzCVv0.css">
+    <script type="module" crossorigin src="./assets/index-CrAyURvh.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cp1cAIC3.css">
   </head>
   <body>
     <div id="root"><div class="boot" aria-label="読込み中"><div class="boot__stage">
       <img class="boot__bg" data-src="bg" alt="" />
-      <div class="boot__shade"></div>
-      <img class="boot__mimi" data-src="mimi" alt="ミミ" />
-      <img class="boot__logo" data-src="logo" alt="ミミのマッドドクター・スタジアム" />
+      <img class="boot__logo" data-src="logo" alt="ミミのマッドドクター・スタジアム　爆裂改造賭博野球" />
       <p class="boot__note"><i></i>開場準備中</p>
     </div></div></div>
     <script>
