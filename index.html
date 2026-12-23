@@ -8,6 +8,23 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0a0a0a" />
+    <script>
+      // スマホ：ページの幅を、1280×720 の舞台がほぼ等倍で収まる幅にする（正本は docs/SCREEN_SIZE_RULES.md）。
+      // Safari は transform で縮めた要素の層を、縮める前の大きさのまま持つ（全画面の一枚が 33MB。爆裂の回は十九枚あった）。ページの倍率なら、映る大きさで持つ。
+      // 2026-12-23 ユーザー「八回途中でたぶんメモリが足りずに強制リロードされました」。
+      window.__fitPage = function () {
+        if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+        var meta = document.querySelector('meta[name=viewport]'), w = window.innerWidth, h = window.innerHeight;
+        if (!meta || !w || !h) return;
+        // 縦持ちは「横にしてください」の案内だけなので、端末の幅のまま。
+        var want = h > w ? 0 : Math.max(1280, Math.round(720 * w / h)), now = window.__pageWidth || 0;
+        // 端数の揺れで書き直し続けない。
+        if (want === now || (want && now && Math.abs(want - now) < 16)) return;
+        window.__pageWidth = want;
+        meta.setAttribute('content', (want ? 'width=' + want : 'width=device-width, initial-scale=1.0') + ', viewport-fit=cover');
+      };
+      window.__fitPage();
+    </script>
     <title>ミミのマッドドクター・スタジアム　爆裂改造賭博野球</title>
     <!--
       読込みの間の一枚（2026-12-12 十六巡目：遅い回線で初めて来た人は、6 秒の黒い画面の後、絵の無い文字だけのタイトルを見ていた）。
@@ -44,8 +61,8 @@
         window.__bootArt = art;
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-ChmP0P9F.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CMt4V5_L.css">
+    <script type="module" crossorigin src="./assets/index-D1vt4bG7.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BlzG0Dt4.css">
   </head>
   <body>
     <div id="root"><div class="boot" aria-label="読込み中"><div class="boot__stage">
