@@ -1,4 +1,4 @@
-import{bH as _,bI as P,bJ as $,bK as T,bL as C,bM as S,bN as U,am as j}from"./index-DIAQWaZS.js";const G=`#version 300 es
+import{bH as _,bI as P,bJ as $,bK as T,bL as C,bM as S,bN as U,am as j}from"./index-CDUZavdm.js";const G=`#version 300 es
 precision highp float;
 precision highp int;
 
