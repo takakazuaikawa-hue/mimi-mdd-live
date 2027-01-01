@@ -1,4 +1,4 @@
-import{aK as g,Z as v,ab as r,aj as x,a0 as y,_ as S,c as f,p as b}from"./three.module-BnwnE2VB.js";const w=`
+import{cU as g,aK as v,c0 as r,ch as x,aN as y,aL as S,k as f,I as b}from"./index-BVdVwSsv.js";const w=`
     if (max(dollShape.x,dollShape.y) > .5) {
       float waist = mix(583.,571.,captain);
       float cuff = mix(278.,284.,captain);
@@ -208,7 +208,7 @@ import{aK as g,Z as v,ab as r,aj as x,a0 as y,_ as S,c as f,p as b}from"./three.
       diffuseColor.rgb = mix(diffuseColor.rgb,colour,closed);
       lens *= 1.-closed;
       roughnessFactor = mix(roughnessFactor,.64,closed);
-    }`;let m,p;function L(){return p??=new g().loadAsync("./assets/models/players/replies.webp").then(e=>{e.colorSpace=v,e.flipY=!1,e.anisotropy=4,m=e},()=>{p=void 0})}function C(e,a){const t=a.key===4||a.key===2||a.key===3?0:1,o=1/(a.mouth[3]*.76+6);e.uniforms.dollVoice={value:new r(t,a.key===8?1:0,68*o,a.key===6?1:0)},e.uniforms.dollLip={value:new r(...a.mouth)},e.uniforms.dollSheet={value:m},e.vertexShader=`varying vec3 vSpeech;
+    }`;let m,p;function _(){return p??=new g().loadAsync("./assets/models/players/replies.webp").then(e=>{e.colorSpace=v,e.flipY=!1,e.anisotropy=4,m=e},()=>{p=void 0})}function C(e,a){const t=a.key===4||a.key===2||a.key===3?0:1,o=1/(a.mouth[3]*.76+6);e.uniforms.dollVoice={value:new r(t,a.key===8?1:0,68*o,a.key===6?1:0)},e.uniforms.dollLip={value:new r(...a.mouth)},e.uniforms.dollSheet={value:m},e.vertexShader=`varying vec3 vSpeech;
 `+e.vertexShader,e.vertexShader=e.vertexShader.replace("#include <morphtarget_vertex>",`
     #include <morphtarget_vertex>
     vSpeech = vec3(0.);
@@ -314,4 +314,4 @@ import{aK as g,Z as v,ab as r,aj as x,a0 as y,_ as S,c as f,p as b}from"./three.
         float teamOnBody = smoothstep(.35,.65,clothMask.x);
         float teamFoot = smoothstep(.35,.65,clothMask.y);
         float hi = max(teamSrc.r,max(teamSrc.g,teamSrc.b));
-        float teamSat = (hi - min(teamSrc.r,min(teamSrc.g,teamSrc.b))) / max(hi,.0001);`),z(l,a,o.userData.doll)};const d=o.userData.doll.nativePortrait?"portrait-":"";o.customProgramCacheKey=()=>d+(s?"starter-fingers-"+s.grip+"-"+s.gripLeft:"field-starter")})}export{z as a,E as f,L as l};
+        float teamSat = (hi - min(teamSrc.r,min(teamSrc.g,teamSrc.b))) / max(hi,.0001);`),z(l,a,o.userData.doll)};const d=o.userData.doll.nativePortrait?"portrait-":"";o.customProgramCacheKey=()=>d+(s?"starter-fingers-"+s.grip+"-"+s.gripLeft:"field-starter")})}export{z as a,E as f,_ as l};

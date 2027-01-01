@@ -1,63 +1,4 @@
-import{u as Ve,M as He,h as le,i as Ke,j as je,k as Ge,l as Ye,y as Fe,p as Re,c as y,aa as Ne,m as We,J as Y,P as Xe,H as Ze,d as oe,ab as Te,F as Qe,ac as Je,ad as we,a2 as et,x as tt,t as at,Q as ot,_ as rt,ae as st,af as De,v as Be,ag as nt,ah as lt,o as ct}from"./three.module-BnwnE2VB.js";import{G as it,M as ft}from"./meshopt_decoder.module-DjbLEimx.js";import{aT as ee,aU as Z,v as pt,aN as L,R as q,aO as vt,P as dt,aV as re,aW as mt,aX as ut,aY as ht,aZ as gt,a_ as bt,a$ as xt,b0 as wt}from"./index-BtKQZxyv.js";const Q={rise:.22,draw:.6,hold:1.7,move:.4},yt=Q.rise+Q.draw+Q.hold;function ta(e){if(e<0)return null;const t=Math.min(1,Math.max(0,(e-yt)/Q.move));return{light:Math.min(1,e/Q.rise),draw:Math.min(1,Math.max(0,(e-Q.rise)/Q.draw)),side:t*t*(3-2*t)}}const ye=5,Mt=2,zt=9;function aa(e,t,o){return{team:e,cell:e?0:!o&&t!==void 0&&t>=1&&t<=9?t-1:zt}}const pe=[.5,1.62],Me={stage:[0,.62,.98,1],side:[1.26,-.16,.74,.86]},At=`
-uniform float aspect, sway;
-uniform vec3 place;
-varying vec2 vP;
-void main() {
-  vP = position.xy;
-  float x = (vP.x - 0.5) * place.z * 1.3333;
-  // 煙の中の板を、少しだけ左右へ振る（奥行き）。
-  float w = 1.0 + x * sin(sway) * 0.55;
-  gl_Position = vec4((x * cos(sway) + place.x * w) / aspect, (place.y - vP.y * place.z) * mix(w, 1.0, 0.5), 0.0, w);
-}`,kt=`
-uniform sampler2D ours, theirs;
-uniform float side, cell, time, draw, line, sway, beat;
-uniform vec3 color, edge;
-varying vec2 vP;
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-vec3 pick(vec2 p, float blur) {
-  p = clamp(p, vec2(0.004), vec2(0.996));
-  vec2 at = vec2(mod(cell, ${ye}.0), floor(cell / ${ye}.0 + 0.01));
-  vec3 c = vec3(0.0);
-  if (side > 0.5) c = texture2D(theirs, vec2(p.x, 1.0 - p.y), blur).rgb;
-  else c = texture2D(ours, vec2((at.x + p.x) / ${ye}.0, 1.0 - (at.y + p.y) / ${Mt}.0), blur).rgb;
-  return c;
-}
-void main() {
-  vec2 p = vP, src = vec2(${pe[0]}, ${pe[1]});
-  float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
-  // 煙：ゆっくり流れる濃淡。光の幕だけが、これに乗って見える。
-  vec2 q = p * vec2(3.2, 4.4) + vec2(time * 0.22, time * 0.34);
-  float smoke = noise(q) * 0.62 + noise(q * 2.7 + 7.0) * 0.38;
-  // 光の幕：像の外では、投影機から同じ向きに見た、像の端の値を引く。
-  float reach = p.y > 0.94 ? (src.y - 0.94) / max(0.02, src.y - p.y) : p.y < 0.01 ? (src.y - 0.01) / (src.y - p.y) : 1.0;
-  vec2 r = src + (p - src) * reach;
-  float ray = pick(r, 0.0).b * smoothstep(-0.01, 0.05, r.x) * smoothstep(1.01, 0.95, r.x);
-  float down = clamp((p.y - 0.6) / (src.y - 0.6), 0.0, 1.0);
-  ray *= (0.16 + 1.15 * smoke * smoke) * (1.0 + down * 1.3) * smoothstep(-0.3, 0.05, p.y) * smoothstep(0.0, 0.04, src.y - p.y);
-  // 結ばれる順：投影機に近い下から上へ、煙のむらで縁を崩しながら。先頭は焼けて白い。
-  float order = clamp((1.0 - p.y) * 0.8 + (smoke - 0.5) * 0.35 + 0.1, 0.0, 1.0), front = draw * 1.25 - order;
-  float shown = smoothstep(0.0, 0.06, front), hot = shown * (1.0 - smoothstep(0.04, 0.3, front)) * step(draw, 0.999);
-  // 線と明暗は、奥行きのぶんだけ少しずれる。
-  vec3 a = pick(p, 0.0);
-  float tone = pick(p + vec2(sway * 0.035, 0.0), 0.0).g, glow = pick(p, 2.6).r;
-  float scan = 0.5 + 0.5 * cos((p.y - time * 0.012) * 6.28318 * 74.0);
-  float bar = smoothstep(0.09, 0.0, abs(fract(p.y + time * 0.42) - 0.5));
-  float body = inside * shown, wire = smoothstep(0.08, 0.55, a.r);
-  float power = line * (0.94 + 0.16 * beat);
-  vec3 white = mix(color, vec3(1.0, 0.98, 0.92), 0.62);
-  vec3 lit = edge * glow * 1.6 * body
-    + mix(edge, color, tone) * tone * (0.28 + 0.72 * scan) * (0.62 + bar * 0.4) * body
-    + mix(color, white, wire) * wire * (1.12 + hot) * body
-    + mix(edge, color, 0.5) * ray * 1.7 * (0.5 + 0.5 * step(0.0, draw - 0.001)) * (0.75 + hot * 0.6) * mix(0.55, 1.0, shown);
-  // 像の後ろは、煙が盤を沈める（明るい盤の上でも、像が溶けない）。
-  vec2 c = (p - vec2(0.5, 0.46)) / vec2(0.68, 0.64);
-  float dim = 0.8 * smoothstep(1.0, 0.3, length(c)) * clamp(draw * 2.0, 0.0, 1.0);
-  gl_FragColor = vec4(lit * power, clamp(dim + body * (tone * 0.35 + wire * 0.9), 0.0, 0.94) * line);
-}`,_e=()=>{const e=new Ne(new Uint8Array([0,0,0,255]),1,1);return e.needsUpdate=!0,e};class St{mesh;constructor(){const t=new Ve(1.6,pe[1]+.3);t.translate(.5,(pe[1]-.3)/2,0),this.mesh=new He(t,new le({uniforms:{ours:{value:_e()},theirs:{value:_e()},side:{value:0},cell:{value:0},time:{value:0},draw:{value:0},line:{value:0},sway:{value:0},place:{value:new y},beat:{value:0},aspect:{value:1280/674},color:{value:new Re},edge:{value:new Re}},vertexShader:At,fragmentShader:kt,transparent:!0,depthWrite:!1,depthTest:!1,side:Fe,toneMapped:!1,blending:Ye,blendEquation:Ge,blendSrc:je,blendDst:Ke})),this.mesh.frustumCulled=!1,this.mesh.renderOrder=5}place(t){const o=r=>Me.stage[r]+(Me.side[r]-Me.stage[r])*t;return this.mesh.material.uniforms.place.value.set(o(0),o(1),o(2)),o(3)}set(t,o){this.mesh.material.uniforms[t].value=o}}let Pt=null;const Et=()=>Pt??=new St;function oa(){const e=new Xe(Z.fov,pt,.1,360);return e.position.set(Z.px,Z.py,Z.pz),e.lookAt(Z.tx,Z.ty,Z.tz),e.updateMatrixWorld(!0),e}const d={ground:0,wall:1,ledge:2,stand:3,facade:4,awning:5,canopy:6,balcony:7,post:8,lamp:9,drape:10,bag:11,rail:12,gallery:13,clerestory:14,girder:15},Ft=[[0,-85],[19,-83],[37,-77],[51,-69],[59,-59],[60,-49],[56,-39],[47,-29],[32,-14],[16,2],[8,10.3],[0,13.5]],Wt=2.15,N=48,_=9,V=.408,H=.81,ve=N/2,Ct=new Ze(Ft.map(([e,t])=>new y(e,0,t)),!1),ae=Array.from({length:ve+1},(e,t)=>Ct.getPointAt(t/ve));ae.push(...ae.slice(1,-1).reverse().map(e=>new y(-e.x,0,e.z)));function ra(e){const t=Math.abs(e);for(let o=1;o<ve;o++){const r=ae[o-1],i=ae[o];if(i.x>=t)return r.z+(i.z-r.z)*(t-r.x)/(i.x-r.x)}return-59}const ie=new y(0,4,-27),ne=e=>ae[(e+N)%N],te=ae.map((e,t)=>{const o=ne(t+1).clone().sub(ne(t-1)).normalize();return new y(o.z,0,-o.x)}),ze=(e,t,o)=>ne(e).clone().addScaledVector(te[e%N],t).setY(o);function Ot(){const e=[],t=[],o=[],r=[],i=[],c=[],s=[],p=new y,S=new y,M=new y(0,9,0),m=(a,v,g,l)=>{e.push(a.x,a.y,a.z),t.push(v),r.push(g),o.push(l)},z=(a,v,g,l,F,A=0,D=1,I=0,$=1,W=ie)=>{const b=t.length;m(a,F,A,I),m(v,F,D,I),m(g,F,D,$),m(l,F,A,$),p.subVectors(v,a).cross(S.subVectors(g,a)).dot(S.subVectors(W,a))>0?i.push(b,b+1,b+2,b,b+2,b+3):i.push(b,b+2,b+1,b,b+3,b+2)},C=new y(0,0,-25);for(let a=0;a<N;a++){const v=(n,f)=>ze(a,n,f),g=(n,f)=>ze(a+1,n,f),l=(n,f,k,h,w,u=0,E=1,R=ie)=>z(v(f,k),g(f,k),g(h,w),v(h,w),n,a,a+1,u,E,R),F=t.length;for(const n of[C,ne(a+1),ne(a)])m(n,d.ground,0,0);i.push(F,F+1,F+2);const A=Wt;l(d.wall,0,0,0,A),l(d.rail,-.065,A-.092,-.065,A+.02),l(d.ledge,-.065,A+.02,.58,A+.02,0,1,M);const D=(n,f,k)=>{for(let h=0;h<_;h++){const w=n+h*H,u=f+h*V,E=v(w,u+V),R=g(w,u+V),O=E.distanceTo(R);l(d.stand,w,u,w,u+V,h,h+.49),l(d.stand,w,u+V,w+H,u+V,h+.5,h+.995,M);const B=Math.max(1,Math.floor((O-.76)/.62));for(let X=0;X<B;X++){const U=Math.abs(Math.sin(a*773.57+X*43.25+h*413.15+(k?75.47:1.37))*7423.89)%1;if(U<.059)continue;const $e=(.38+(O-.76)*(X+.5+(h%2-.5)*.46+.17*(U-.5))/B)/O,be=te[a].clone().lerp(te[(a+1)%N],$e).normalize(),xe=E.clone().lerp(R,$e).addScaledVector(be,.32+U*.16);s.push({x:xe.x,y:xe.y,z:xe.z,faceX:-be.x,faceZ:-be.z,row:h/(_-1)})}}};D(.58,A+.02,!1);const I=.58+H*_,$=A+.02+V*_;l(d.gallery,I,$,I+39,$,0,39,M);const W=17.6;l(d.facade,.58+H*_,A+V*_+.02,.58+H*_,8.86),l(d.awning,.58+H*_,8.86,2.1,8.54),l(d.balcony,2.1,8.54,2.1,9.57),l(d.rail,2,9.5,2,9.62),l(d.ledge,2,9.62,2.6,9.62,0,1,M),D(2.6,9.62,!0),l(d.facade,2.6+H*_,9.62+V*_,2.6+H*_,W),l(d.awning,2.6+H*_,W,-2.2,W+.92),l(d.balcony,-2.2,W+.92,-2.2,W+1.68);const b=W+1.68,T=b+5.36;l(d.clerestory,-2.2,b,-2.2,T);const x=new y(0,36,-27),K=(n,f)=>ze(n,-2.2,T).lerp(x,f).setY(T+(36-T)*Math.sqrt(f*(2-f))),he=te[a],ce=new y(-he.z,0,he.x),j=(n,f,k)=>n.clone().addScaledVector(ce,f*.149).setY(n.y-k),G=(n,f,k)=>v(-2.2+k,f).addScaledVector(ce,n*.15);for(const n of[-1,1]){const f=ie.clone().addScaledVector(ce,n*92);z(G(n,b,0),G(n,b,-.53),G(n,T,-.53),G(n,T,0),d.girder,0,1,0,6,f)}z(G(-1,b,-.53),G(1,b,-.53),G(1,T,-.53),G(-1,T,-.53),d.girder,0,1,0,6);const ge=[0,.021,.071,.158,.286,.463,.68,.831,1];for(let n=1;n<ge.length;n++){const f=ge[n-1],k=ge[n],h=K(a,f),w=K(a,k);if(k===1){const u=t.length;m(h,d.canopy,a,f),m(K(a+1,f),d.canopy,a+1,f),m(x,d.canopy,a+.5,k),i.push(u,u+1,u+2);continue}z(h,K(a+1,f),K(a+1,k),w,d.canopy,a,a+1,f,k),z(j(h,-1,.63),j(h,1,.63),j(w,1,.63),j(w,-1,.63),d.girder,0,1,f*60,k*60);for(const u of[-1,1]){const E=ie.clone().addScaledVector(ce,u*92);z(j(h,u,0),j(h,u,.63),j(w,u,.63),j(w,u,0),d.girder,0,1,f*60,k*60,E)}}const Oe=(n,f,k,h,w)=>{const u=(E,R)=>{const O=E*Math.PI/4,B=te[a];return v(n+Math.cos(O)*h,R).addScaledVector(p.set(-B.z,0,B.x),Math.sin(O)*h)};for(let E=0;E<8;E++)z(u(E,f),u(E+1,f),u(E+1,k),u(E,k),w,E,E+1)};Oe(.43,A,W+.73,.205,d.post);for(const n of[3.35,8.86,14.67,17.75])Oe(.119,n-.39,n+.39,.189,d.lamp),c.push(v(-.075,n));const Ue=v(-2.2,W+.9),Le=g(-2.2,W+.9);for(let n=0;n<6;n++)c.push(Ue.clone().lerp(Le,(n+.5)/6));if(!((a<ve?a:N-a-1)%2)&&a!==22&&a!==25){const n=v(2,9.62),f=g(2,9.62),k=2.8/n.distanceTo(f),h=(R,O)=>{const B=.5+(R-.5)*k;return n.clone().lerp(f,B).setY(5.99+3.63*O).addScaledVector(he.clone().lerp(te[(a+1)%N],B),-.22*(1-O))},w=12,u=6,E=t.length;for(let R=0;R<=u;R++)for(let O=0;O<=w;O++){const B=O/w,X=R/u;if(m(h(B,X),d.drape,B,X),O===w||R===u)continue;const U=E+R*(w+1)+O;i.push(U,U+1,U+w+2,U,U+w+2,U+w+1)}}}for(let a=0;a<56;a++){const v=(A,D,I)=>{const $=Math.PI*A/28;return new y(Math.sin($)*D,I,L.center+Math.cos($)*D)},g=v(a,L.flat,L.height),l=v(a+1,L.flat,L.height);z(v(a,L.radius,.001),v(a+1,L.radius,.001),l,g,d.ground,0,0,0,0,M);const F=t.length;for(const A of[v(0,0,L.height),g,l])m(A,d.ground,0,0);i.push(F,F+1,F+2)}for(const[a,v]of[[ee,-ee],[-ee,-ee],[0,-2*ee]]){const g=(l,F,A)=>new y(a+Math.cos(l*Math.PI/2)*F,A,v+Math.sin(l*Math.PI/2)*F);for(let l=0;l<4;l++)z(g(l,.32,0),g(l+1,.32,0),g(l+1,.29,.07),g(l,.29,.07),d.bag,0,1,0,.08,M);z(g(0,.29,.07),g(1,.29,.07),g(2,.29,.07),g(3,.29,.07),d.bag,0,1,.08,1,M)}const P=new We;return P.setAttribute("position",new Y(e,3)),P.setAttribute("kind",new Y(t,1)),P.setAttribute("rise",new Y(o,1)),P.setAttribute("along",new Y(r,1)),P.setIndex(i),P.computeBoundingSphere(),{geometry:P,eaves:c,seats:s}}const qe=`
+import{k as y,b_ as J,z as ke,ag as Y,P as _e,b$ as Z,aq as Oe,ae as qe,bU as L,l as ae,c0 as Fe,u as pe,ab as Ue,p as q,bV as Ie,q as Le,c1 as oe,aa as Ce,c2 as Ve,c3 as be,b5 as He,a9 as Ke,_ as je,ah as Ge,aL as Ye,c4 as Ne,H as Xe,c5 as We,c6 as Ze,a7 as Te,c7 as Qe,c8 as Je,c9 as et,ca as tt,E as at,cb as ot,cc as rt,cd as nt,ce as st}from"./index-BVdVwSsv.js";import{G as lt,M as ct}from"./meshopt_decoder.module-D-GG_w9P.js";function Dt(){const e=new _e(Z.fov,Oe,.1,360);return e.position.set(Z.px,Z.py,Z.pz),e.lookAt(Z.tx,Z.ty,Z.tz),e.updateMatrixWorld(!0),e}const d={ground:0,wall:1,ledge:2,stand:3,facade:4,awning:5,canopy:6,balcony:7,post:8,lamp:9,drape:10,bag:11,rail:12,gallery:13,clerestory:14,girder:15},it=[[0,-85],[19,-83],[37,-77],[51,-69],[59,-59],[60,-49],[56,-39],[47,-29],[32,-14],[16,2],[8,10.3],[0,13.5]],ft=2.15,N=48,_=9,V=.408,H=.81,ie=N/2,vt=new qe(it.map(([e,a])=>new y(e,0,a)),!1),te=Array.from({length:ie+1},(e,a)=>vt.getPointAt(a/ie));te.push(...te.slice(1,-1).reverse().map(e=>new y(-e.x,0,e.z)));function $t(e){const a=Math.abs(e);for(let n=1;n<ie;n++){const r=te[n-1],i=te[n];if(i.x>=a)return r.z+(i.z-r.z)*(a-r.x)/(i.x-r.x)}return-59}const le=new y(0,4,-27),ne=e=>te[(e+N)%N],ee=te.map((e,a)=>{const n=ne(a+1).clone().sub(ne(a-1)).normalize();return new y(n.z,0,-n.x)}),xe=(e,a,n)=>ne(e).clone().addScaledVector(ee[e%N],a).setY(n);function pt(){const e=[],a=[],n=[],r=[],i=[],c=[],o=[],v=new y,S=new y,z=new y(0,9,0),m=(t,p,g,l)=>{e.push(t.x,t.y,t.z),a.push(p),r.push(g),n.push(l)},M=(t,p,g,l,F,A=0,B=1,U=0,R=1,W=le)=>{const b=a.length;m(t,F,A,U),m(p,F,B,U),m(g,F,B,R),m(l,F,A,R),v.subVectors(p,t).cross(S.subVectors(g,t)).dot(S.subVectors(W,t))>0?i.push(b,b+1,b+2,b,b+2,b+3):i.push(b,b+2,b+1,b,b+3,b+2)},C=new y(0,0,-25);for(let t=0;t<N;t++){const p=(s,f)=>xe(t,s,f),g=(s,f)=>xe(t+1,s,f),l=(s,f,k,h,w,u=0,E=1,D=le)=>M(p(f,k),g(f,k),g(h,w),p(h,w),s,t,t+1,u,E,D),F=a.length;for(const s of[C,ne(t+1),ne(t)])m(s,d.ground,0,0);i.push(F,F+1,F+2);const A=ft;l(d.wall,0,0,0,A),l(d.rail,-.065,A-.092,-.065,A+.02),l(d.ledge,-.065,A+.02,.58,A+.02,0,1,z);const B=(s,f,k)=>{for(let h=0;h<_;h++){const w=s+h*H,u=f+h*V,E=p(w,u+V),D=g(w,u+V),T=E.distanceTo(D);l(d.stand,w,u,w,u+V,h,h+.49),l(d.stand,w,u+V,w+H,u+V,h+.5,h+.995,z);const O=Math.max(1,Math.floor((T-.76)/.62));for(let X=0;X<O;X++){const I=Math.abs(Math.sin(t*773.57+X*43.25+h*413.15+(k?75.47:1.37))*7423.89)%1;if(I<.059)continue;const Ee=(.38+(T-.76)*(X+.5+(h%2-.5)*.46+.17*(I-.5))/O)/T,he=ee[t].clone().lerp(ee[(t+1)%N],Ee).normalize(),ge=E.clone().lerp(D,Ee).addScaledVector(he,.32+I*.16);o.push({x:ge.x,y:ge.y,z:ge.z,faceX:-he.x,faceZ:-he.z,row:h/(_-1)})}}};B(.58,A+.02,!1);const U=.58+H*_,R=A+.02+V*_;l(d.gallery,U,R,U+39,R,0,39,z);const W=17.6;l(d.facade,.58+H*_,A+V*_+.02,.58+H*_,8.86),l(d.awning,.58+H*_,8.86,2.1,8.54),l(d.balcony,2.1,8.54,2.1,9.57),l(d.rail,2,9.5,2,9.62),l(d.ledge,2,9.62,2.6,9.62,0,1,z),B(2.6,9.62,!0),l(d.facade,2.6+H*_,9.62+V*_,2.6+H*_,W),l(d.awning,2.6+H*_,W,-2.2,W+.92),l(d.balcony,-2.2,W+.92,-2.2,W+1.68);const b=W+1.68,$=b+5.36;l(d.clerestory,-2.2,b,-2.2,$);const x=new y(0,36,-27),K=(s,f)=>xe(s,-2.2,$).lerp(x,f).setY($+(36-$)*Math.sqrt(f*(2-f))),me=ee[t],se=new y(-me.z,0,me.x),j=(s,f,k)=>s.clone().addScaledVector(se,f*.149).setY(s.y-k),G=(s,f,k)=>p(-2.2+k,f).addScaledVector(se,s*.15);for(const s of[-1,1]){const f=le.clone().addScaledVector(se,s*92);M(G(s,b,0),G(s,b,-.53),G(s,$,-.53),G(s,$,0),d.girder,0,1,0,6,f)}M(G(-1,b,-.53),G(1,b,-.53),G(1,$,-.53),G(-1,$,-.53),d.girder,0,1,0,6);const ue=[0,.021,.071,.158,.286,.463,.68,.831,1];for(let s=1;s<ue.length;s++){const f=ue[s-1],k=ue[s],h=K(t,f),w=K(t,k);if(k===1){const u=a.length;m(h,d.canopy,t,f),m(K(t+1,f),d.canopy,t+1,f),m(x,d.canopy,t+.5,k),i.push(u,u+1,u+2);continue}M(h,K(t+1,f),K(t+1,k),w,d.canopy,t,t+1,f,k),M(j(h,-1,.63),j(h,1,.63),j(w,1,.63),j(w,-1,.63),d.girder,0,1,f*60,k*60);for(const u of[-1,1]){const E=le.clone().addScaledVector(se,u*92);M(j(h,u,0),j(h,u,.63),j(w,u,.63),j(w,u,0),d.girder,0,1,f*60,k*60,E)}}const Pe=(s,f,k,h,w)=>{const u=(E,D)=>{const T=E*Math.PI/4,O=ee[t];return p(s+Math.cos(T)*h,D).addScaledVector(v.set(-O.z,0,O.x),Math.sin(T)*h)};for(let E=0;E<8;E++)M(u(E,f),u(E+1,f),u(E+1,k),u(E,k),w,E,E+1)};Pe(.43,A,W+.73,.205,d.post);for(const s of[3.35,8.86,14.67,17.75])Pe(.119,s-.39,s+.39,.189,d.lamp),c.push(p(-.075,s));const $e=p(-2.2,W+.9),Be=g(-2.2,W+.9);for(let s=0;s<6;s++)c.push($e.clone().lerp(Be,(s+.5)/6));if(!((t<ie?t:N-t-1)%2)&&t!==22&&t!==25){const s=p(2,9.62),f=g(2,9.62),k=2.8/s.distanceTo(f),h=(D,T)=>{const O=.5+(D-.5)*k;return s.clone().lerp(f,O).setY(5.99+3.63*T).addScaledVector(me.clone().lerp(ee[(t+1)%N],O),-.22*(1-T))},w=12,u=6,E=a.length;for(let D=0;D<=u;D++)for(let T=0;T<=w;T++){const O=T/w,X=D/u;if(m(h(O,X),d.drape,O,X),T===w||D===u)continue;const I=E+D*(w+1)+T;i.push(I,I+1,I+w+2,I,I+w+2,I+w+1)}}}for(let t=0;t<56;t++){const p=(A,B,U)=>{const R=Math.PI*A/28;return new y(Math.sin(R)*B,U,L.center+Math.cos(R)*B)},g=p(t,L.flat,L.height),l=p(t+1,L.flat,L.height);M(p(t,L.radius,.001),p(t+1,L.radius,.001),l,g,d.ground,0,0,0,0,z);const F=a.length;for(const A of[p(0,0,L.height),g,l])m(A,d.ground,0,0);i.push(F,F+1,F+2)}for(const[t,p]of[[J,-J],[-J,-J],[0,-2*J]]){const g=(l,F,A)=>new y(t+Math.cos(l*Math.PI/2)*F,A,p+Math.sin(l*Math.PI/2)*F);for(let l=0;l<4;l++)M(g(l,.32,0),g(l+1,.32,0),g(l+1,.29,.07),g(l,.29,.07),d.bag,0,1,0,.08,z);M(g(0,.29,.07),g(1,.29,.07),g(2,.29,.07),g(3,.29,.07),d.bag,0,1,.08,1,z)}const P=new ke;return P.setAttribute("position",new Y(e,3)),P.setAttribute("kind",new Y(a,1)),P.setAttribute("rise",new Y(n,1)),P.setAttribute("along",new Y(r,1)),P.setIndex(i),P.computeBoundingSphere(),{geometry:P,eaves:c,seats:o}}const Re=`
 uniform vec3 stands;
 uniform float time;
 float standWave(vec3 seat, float delay) {
@@ -66,8 +7,8 @@ float standWave(vec3 seat, float delay) {
   float hold = .23 + abs(call)*.89;
   return call * smoothstep(.0, .18, since) * (1. - smoothstep(hold, hold + .64 + abs(call)*.74, since));
 }
-`,$t=`
-${qe}
+`,dt=`
+${Re}
 varying vec2 vStand;
 attribute float kind;
 attribute float rise;
@@ -100,14 +41,14 @@ void main() {
   vRise = rise;
   vAlong = along;
   gl_Position = projectionMatrix * viewMatrix * w;
-}`,ue=`
+}`,de=`
 vec4 printColor(vec4 ink) {
   vec3 c = max(vec3(0.), ink.rgb);
   vec3 linear = mix(pow((c + .055) / 1.055, vec3(2.4)), c / 12.92, lessThanEqual(c, vec3(.04045)));
   return linearToOutputTexel(vec4(linear, ink.a));
 }
-`,Rt=`
-${ue}
+`,mt=`
+${de}
 uniform sampler2D map;
 uniform sampler2D homeClub;
 uniform sampler2D awayClub;
@@ -188,7 +129,7 @@ float rectangle(vec2 p, vec2 s) {
 }
 vec3 surface(vec2 p) {
   vec2 q = vec2(abs(p.x),p.y);
-  float c = ${ee.toFixed(5)}, rub = ${vt.toFixed(4)}, plate = ${dt.toFixed(4)};
+  float c = ${J.toFixed(5)}, rub = ${Ie.toFixed(4)}, plate = ${Le.toFixed(4)};
   float m = length(p - vec2(0.,${L.center.toFixed(5)}));
   vec2 bis = vec2(q.x,abs(p.y+c));
   float bag = length(vec2(q.x-c,p.y+c));
@@ -253,8 +194,8 @@ vec3 surface(vec2 p) {
   c0 = mix(c0,fire*1.12+vec3(.49,.52,.36),edgeOf(bulb-.102));
   // 白墨を踏み込んだときの擦れ。打席の外側が規定寸法。ホームは投手に正面を向ける。
   float grit = (grain-.5)*.012+(dust-.5)*.019;
-  vec2 box = q-vec2(${(re.inner+re.width/2).toFixed(5)}, ${re.center.toFixed(5)});
-  float boxes = abs(rectangle(box,vec2(${(re.width/2).toFixed(5)},${(re.length/2).toFixed(5)})-.024)+grit*.52);
+  vec2 box = q-vec2(${(oe.inner+oe.width/2).toFixed(5)}, ${oe.center.toFixed(5)});
+  float boxes = abs(rectangle(box,vec2(${(oe.width/2).toFixed(5)},${(oe.length/2).toFixed(5)})-.024)+grit*.52);
   float chalk = max(abs(line)-.035+grit,1.596-foul);
   float pad = max(max(q.x-.5*plate,p.y+q.x),-plate-p.y);
   float rubber = rectangle(vec2(q.x,p.y+rub+.0762),vec2(.3048,.0762));
@@ -442,7 +383,8 @@ void main() {
   color = clamp(color,.0,1.);
   if (inPlay) color = 1. - (1.-color)*(1.-clamp(show(vWorld.xz)*.8,.0,.92));
   float far_ = clamp((-vWorld.z-17.)/60.,.0,1.);
-  color = 1.-(1.-color)*(1.-vec3(.62,.16,.03)*burst*(.55+far_*.45));
+  // 爆裂の赤は、客席と塀に強く。床と内野は四分の一（2027-01-01：床まで橙に沈み、選手と塁線が溶けた）。
+  color = 1.-(1.-color)*(1.-vec3(.62,.16,.03)*burst*(.55+far_*.45)*(inPlay ? .25 : 1.));
   if (eruption.x > .001) {
     float back = smoothstep(42.,89., -vWorld.z - .21*vWorld.x);
     float rim = inPlay ? .064 : .32 + .61 * smoothstep(1.,19.,vWorld.y);
@@ -450,11 +392,11 @@ void main() {
     color += (1.-color) * vec3(.48,.137,.025) * (back * rim * eruption.x);
   }
   gl_FragColor = printColor(vec4(air(color),1.));
-}`;function Tt(){const e={map:{value:null},homeClub:{value:null},awayClub:{value:null},stands:{value:new y},time:{value:0},hallMap:{value:null},arcadeMap:{value:null},worldMap:{value:null},worldMix:{value:0},grade:{value:new Te(1.16,1.06,1,.06)},bloom:{value:.6},lights:{value:1},burst:{value:0},beacon:{value:0},eruption:{value:new oe},showTint:{value:new y(1,.6,.24)},showHeat:{value:new y},showWave:{value:new Te},showRays:{value:new y},bases:{value:[new oe,new oe,new oe,new oe]},onBase:{value:new y},laneT:{value:0}};return new le({uniforms:e,vertexShader:$t,fragmentShader:Rt,side:Qe,toneMapped:!1})}const Dt=12,_t=8,Ae=24,Bt="vec3( 0.0, 0.0, -10.0 )",fe=1.66,qt=.845;function It(e){const t=new Je;t.setAttribute("position",new Y([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3)),t.setIndex([0,1,2,0,2,3]);const o=new Float32Array(e.length*3),r=new Float32Array(e.length*4),i=new Float32Array(e.length*2),c=new Map;return e.forEach((s,p)=>{const S=C=>Math.abs(Math.sin((p+1)*C)*43758.5453)%1,M=new Set,m=Math.floor(s.x/fe)*200+Math.floor(s.z/fe)+(s.y>8?3e4:0);for(let C=-1;C<=1;C++)for(let P=-1;P<=1;P++){const a=c.get(m+C*200+P);if(a)for(const v of a)(v.x-s.x)**2+(v.z-s.z)**2<fe*fe&&M.add(v.id)}let z=Math.floor(S(12.9898)*Ae);for(let C=0;C<Ae&&M.has(z);C++)z=(z+7)%Ae;c.has(m)||c.set(m,[]),c.get(m).push({x:s.x,z:s.z,id:z}),o.set([s.x,s.y,s.z],p*3),r.set([z,S(78.233),S(39.425),s.row],p*4),i.set([s.faceX,s.faceZ],p*2)}),t.setAttribute("seat",new we(o,3)),t.setAttribute("who",new we(r,4)),t.setAttribute("face",new we(i,2)),t.instanceCount=e.length,t}function Ut(e){const t={map:{value:null},stands:e.stands,time:e.time,beat:{value:0},grade:e.grade,bloom:e.bloom,burst:e.burst};return new le({uniforms:t,toneMapped:!1,side:Fe,vertexShader:`
+}`;function ut(){const e={map:{value:null},homeClub:{value:null},awayClub:{value:null},stands:{value:new y},time:{value:0},hallMap:{value:null},arcadeMap:{value:null},worldMap:{value:null},worldMix:{value:0},grade:{value:new Fe(1.16,1.06,1,.06)},bloom:{value:.6},lights:{value:1},burst:{value:0},beacon:{value:0},eruption:{value:new ae},showTint:{value:new y(1,.6,.24)},showHeat:{value:new y},showWave:{value:new Fe},showRays:{value:new y},bases:{value:[new ae,new ae,new ae,new ae]},onBase:{value:new y},laneT:{value:0}};return new pe({uniforms:e,vertexShader:dt,fragmentShader:mt,side:Ue,toneMapped:!1})}const ht=12,gt=8,we=24,bt="vec3( 0.0, 0.0, -10.0 )",ce=1.66,xt=.845;function wt(e){const a=new Ve;a.setAttribute("position",new Y([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3)),a.setIndex([0,1,2,0,2,3]);const n=new Float32Array(e.length*3),r=new Float32Array(e.length*4),i=new Float32Array(e.length*2),c=new Map;return e.forEach((o,v)=>{const S=C=>Math.abs(Math.sin((v+1)*C)*43758.5453)%1,z=new Set,m=Math.floor(o.x/ce)*200+Math.floor(o.z/ce)+(o.y>8?3e4:0);for(let C=-1;C<=1;C++)for(let P=-1;P<=1;P++){const t=c.get(m+C*200+P);if(t)for(const p of t)(p.x-o.x)**2+(p.z-o.z)**2<ce*ce&&z.add(p.id)}let M=Math.floor(S(12.9898)*we);for(let C=0;C<we&&z.has(M);C++)M=(M+7)%we;c.has(m)||c.set(m,[]),c.get(m).push({x:o.x,z:o.z,id:M}),n.set([o.x,o.y,o.z],v*3),r.set([M,S(78.233),S(39.425),o.row],v*4),i.set([o.faceX,o.faceZ],v*2)}),a.setAttribute("seat",new be(n,3)),a.setAttribute("who",new be(r,4)),a.setAttribute("face",new be(i,2)),a.instanceCount=e.length,a}function yt(e){const a={map:{value:null},stands:e.stands,time:e.time,beat:{value:0},grade:e.grade,bloom:e.bloom,burst:e.burst};return new pe({uniforms:a,toneMapped:!1,side:Ce,vertexShader:`
 attribute vec3 seat;
 attribute vec4 who;
 attribute vec2 face;
-${qe}
+${Re}
 uniform float beat;
 varying vec2 vUv;
 varying vec3 vTone;
@@ -483,16 +425,16 @@ void main() {
   float hop = up * abs(sin(time*(6.2+a*1.6)+b*6.3)) * .16 + beat * .018 * step(.45,b) * (1.-sag);
   float lean = sin(time*(.7+a*.6)+b*6.3)*.018*(1.+up*2.);
   vec3 right = normalize( vec3( to.z, 0.0, -to.x ) );
-  float size = ${qt.toFixed(3)} * ( 0.95 + a * 0.13 ) ;
+  float size = ${xt.toFixed(3)} * ( 0.95 + a * 0.13 ) ;
   vec3 p = seat + right * ( position.x + lean * position.y ) * size;
   p.y += position.y * size + hop - sag * .106 - .05 + up * .14;
   // 内野が、画面のどちら側にあるか（-1＝左 〜 1＝右）。正面に近ければ正面の姿、横なら横の姿を、その側へ向ける。
-  float turn = dot( normalize( ( ${Bt} - seat ) * vec3( 1.0, 0.0, 1.0 ) ), right );
+  float turn = dot( normalize( ( ${bt} - seat ) * vec3( 1.0, 0.0, 1.0 ) ), right );
   float sideways = max(vBack,step( 0.36, abs( turn ) ));
   float flip = mix( step( 0.5, b ), step( turn, 0.0 ), sideways );
   flip = mix( position.x + 0.5, 0.5 - position.x, flip );
   vec2 cell = vec2( mod( id, 6.0 ) + step( 0.5, up ) * 6.0, floor( id / 6.0 ) + sideways * 4.0 );
-  vUv = vec2( ( cell.x + mix( 0.012, 0.988, flip ) ) / ${Dt.toFixed(1)}, 1.0 - ( cell.y + mix( 0.985, 0.015, position.y ) ) / ${_t.toFixed(1)} );
+  vUv = vec2( ( cell.x + mix( 0.012, 0.988, flip ) ) / ${ht.toFixed(1)}, 1.0 - ( cell.y + mix( 0.985, 0.015, position.y ) ) / ${gt.toFixed(1)} );
   // 一人ずつ服の濃さを違え、奥の段ほど陰に入れる。沸いた人は灯りを受ける。
   vTone = mix( vec3( 1.06, 0.98, 0.90 ), vec3( 0.86, 0.88, 0.98 ), b ) * ( 0.98 + a * 0.30 ) * ( 1.0 - row * 0.38 ) * (1. + up*.164 + wave*.132);
   // 灯りの下と、灯りの間：客席に明るい溜まりと陰を作る（一様に照らすと、模様に見える）。
@@ -503,7 +445,7 @@ void main() {
   vFar = 1.0 - exp( -max( length( to ) - 30.0, 0.0 ) * 0.004 );
   gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 );
 }`,fragmentShader:`
-${ue}
+${de}
 uniform sampler2D map;
 uniform vec4 grade;
 uniform float bloom;
@@ -535,7 +477,7 @@ void main() {
   c = mix( c, vec3( l * 0.90, l * 0.94, l * 1.12 ) + vec3( 0.006, 0.005, 0.012 ), ( 1.0 - smoothstep( 0.04, 0.26, l ) ) * 0.40 );
   c = ( mix( vec3( l ), c, grade.y ) - 0.5 ) * grade.z + 0.5;
   gl_FragColor = printColor(vec4( clamp( mix( c, vec3( l * 1.2, l * 1.03, l * 0.8 ), grade.w ), 0.0, 1.0 ), 1.0 ));
-}`})}const Lt=[{top:[-11,5.6,-17],foot:[-5.2,.1,-6.5],wide:[1.2,3.6],a:.8},{top:[-4.4,6,-20],foot:[-1.2,.1,-7],wide:[1.4,4],a:1},{top:[3.6,6,-20],foot:[3.4,.1,-7.5],wide:[1.3,3.4],a:.75},{top:[11,5.6,-17],foot:[7.4,.1,-5.5],wide:[1.1,3.8],a:.9}];function Vt(e){const t=[],o=[],r=[];Lt.forEach(({top:c,foot:s,wide:p,a:S},M)=>{for(const[z,C,P]of[[c,p[0],1],[s,p[1],0]])for(const a of[-1,1])t.push(z[0]+a*C/2,z[1],z[2]),o.push(a,P,S,M);const m=M*4;r.push(m,m+2,m+1,m+1,m+2,m+3)});for(let c=0;c<t.length;c++)t[c]*=c%3===1?3.1:3.9;e.forEach((c,s)=>{const p=t.length/3;for(const S of[1,0])for(const M of[-1,1])t.push(c.x,c.y,c.z),o.push(M,S,1,s+4);r.push(p,p+2,p+1,p+1,p+2,p+3)});const i=new We;return i.setAttribute("position",new Y(t,3)),i.setAttribute("at",new Y(o,4)),i.setIndex(r),i}function Ht(e,t){return new le({uniforms:{bloom:e.bloom,lights:e.lights,burst:e.burst,beacon:e.beacon,eruption:e.eruption,time:t},transparent:!0,depthWrite:!1,side:Fe,blending:et,toneMapped:!1,vertexShader:`
+}`})}const zt=[{top:[-11,5.6,-17],foot:[-5.2,.1,-6.5],wide:[1.2,3.6],a:.8},{top:[-4.4,6,-20],foot:[-1.2,.1,-7],wide:[1.4,4],a:1},{top:[3.6,6,-20],foot:[3.4,.1,-7.5],wide:[1.3,3.4],a:.75},{top:[11,5.6,-17],foot:[7.4,.1,-5.5],wide:[1.1,3.8],a:.9}];function Mt(e){const a=[],n=[],r=[];zt.forEach(({top:c,foot:o,wide:v,a:S},z)=>{for(const[M,C,P]of[[c,v[0],1],[o,v[1],0]])for(const t of[-1,1])a.push(M[0]+t*C/2,M[1],M[2]),n.push(t,P,S,z);const m=z*4;r.push(m,m+2,m+1,m+1,m+2,m+3)});for(let c=0;c<a.length;c++)a[c]*=c%3===1?3.1:3.9;e.forEach((c,o)=>{const v=a.length/3;for(const S of[1,0])for(const z of[-1,1])a.push(c.x,c.y,c.z),n.push(z,S,1,o+4);r.push(v,v+2,v+1,v+1,v+2,v+3)});const i=new ke;return i.setAttribute("position",new Y(a,3)),i.setAttribute("at",new Y(n,4)),i.setIndex(r),i}function At(e,a){return new pe({uniforms:{bloom:e.bloom,lights:e.lights,burst:e.burst,beacon:e.beacon,eruption:e.eruption,time:a},transparent:!0,depthWrite:!1,side:Ce,blending:He,toneMapped:!1,vertexShader:`
 attribute vec4 at;
 varying vec4 vAt;
 uniform float beacon, time;
@@ -556,7 +498,7 @@ void main() {
   }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
 }`,fragmentShader:`
-${ue}
+${de}
 uniform float bloom, lights, burst, time, beacon;
 varying vec4 vAt;
 void main() {
@@ -571,12 +513,12 @@ void main() {
     tint = beacon > 1.5 ? vec3(1.,.145,.03) : vec3(.994,.84,.582);
   }
   gl_FragColor = printColor(vec4(tint * edge * along * ray * vAt.z * lights * (0.17 + bloom * 0.16), 1.0));
-}`})}const ke=-27,Kt=[{part:"tower",angle:0,back:6,drop:1.6,scale:.05},...[-34,34,-78,78,146,-146].map(e=>({part:"floodlight",angle:e,back:2.2,drop:1.6,scale:.036})),...[-22,22,-50,50,-63,63].map(e=>({part:"lantern",angle:e,back:-.5,drop:0,scale:.013}))];function jt(e,t){const o=[],r=[],i=[],c=[],s=new tt,p=new ot,S=new y(0,1,0),M=new y,m=new y,z=new y,C=a=>Math.atan2(a.x,ke-a.z);for(const a of Kt){const v=at.degToRad(a.angle),g=x=>Math.abs(Math.atan2(Math.sin(C(x)-v),Math.cos(C(x)-v))),l=t.filter(x=>x.y>18).reduce((x,K)=>g(K)<g(x)?K:x),F=Math.hypot(l.x,l.z-ke)+a.back+(a.part==="lantern"?.1:14);M.set(Math.sin(v)*F,l.y-a.drop,ke-Math.cos(v)*F),p.setFromAxisAngle(S,-v);const A=a.part==="lantern"&&a.angle>0;s.compose(M,p,z.set(A?-a.scale:a.scale,a.scale,a.scale).multiplyScalar(a.part==="lantern"?1.9:3.1));const D=e[a.part],I=D.getAttribute("position"),$=D.getAttribute("color"),W=D.getIndex(),b=a.part==="floodlight"?new rt:null,T=r.length/3;for(let x=0;x<I.count;x++)m.fromBufferAttribute(I,x).applyMatrix4(s),b&&$.getW(x)>.5&&b.expandByPoint(m),r.push(m.x,m.y,m.z),i.push($.getX(x)*255,$.getY(x)*255,$.getZ(x)*255,$.getW(x)*255);b&&!b.isEmpty()&&o.push(b.getCenter(new y));for(let x=0;x<W.count;x+=3)c.push(T+W.getX(x),T+W.getX(x+(A?2:1)),T+W.getX(x+(A?1:2)))}const P=new We;return P.setAttribute("position",new Y(r,3)),P.setAttribute("paint",new st(i,4,!0)),P.setIndex(c),P.computeBoundingSphere(),{geometry:P,heads:o}}function Gt(e){return new le({uniforms:{grade:e.grade,bloom:e.bloom,lights:e.lights,burst:e.burst,eruption:e.eruption,beacon:e.beacon},toneMapped:!1,vertexShader:`
+}`})}const ye=-27,kt=[{part:"tower",angle:0,back:6,drop:1.6,scale:.05},...[-34,34,-78,78,146,-146].map(e=>({part:"floodlight",angle:e,back:2.2,drop:1.6,scale:.036})),...[-22,22,-50,50,-63,63].map(e=>({part:"lantern",angle:e,back:-.5,drop:0,scale:.013}))];function St(e,a){const n=[],r=[],i=[],c=[],o=new Ke,v=new Ge,S=new y(0,1,0),z=new y,m=new y,M=new y,C=t=>Math.atan2(t.x,ye-t.z);for(const t of kt){const p=je.degToRad(t.angle),g=x=>Math.abs(Math.atan2(Math.sin(C(x)-p),Math.cos(C(x)-p))),l=a.filter(x=>x.y>18).reduce((x,K)=>g(K)<g(x)?K:x),F=Math.hypot(l.x,l.z-ye)+t.back+(t.part==="lantern"?.1:14);z.set(Math.sin(p)*F,l.y-t.drop,ye-Math.cos(p)*F),v.setFromAxisAngle(S,-p);const A=t.part==="lantern"&&t.angle>0;o.compose(z,v,M.set(A?-t.scale:t.scale,t.scale,t.scale).multiplyScalar(t.part==="lantern"?1.9:3.1));const B=e[t.part],U=B.getAttribute("position"),R=B.getAttribute("color"),W=B.getIndex(),b=t.part==="floodlight"?new Ye:null,$=r.length/3;for(let x=0;x<U.count;x++)m.fromBufferAttribute(U,x).applyMatrix4(o),b&&R.getW(x)>.5&&b.expandByPoint(m),r.push(m.x,m.y,m.z),i.push(R.getX(x)*255,R.getY(x)*255,R.getZ(x)*255,R.getW(x)*255);b&&!b.isEmpty()&&n.push(b.getCenter(new y));for(let x=0;x<W.count;x+=3)c.push($+W.getX(x),$+W.getX(x+(A?2:1)),$+W.getX(x+(A?1:2)))}const P=new ke;return P.setAttribute("position",new Y(r,3)),P.setAttribute("paint",new Ne(i,4,!0)),P.setIndex(c),P.computeBoundingSphere(),{geometry:P,heads:n}}function Pt(e){return new pe({uniforms:{grade:e.grade,bloom:e.bloom,lights:e.lights,burst:e.burst,eruption:e.eruption,beacon:e.beacon},toneMapped:!1,vertexShader:`
 attribute vec4 paint;
 varying vec4 vPaint;
 varying vec3 vWorld;
 void main() { vPaint = paint; vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }`,fragmentShader:`
-${ue}
+${de}
 uniform vec4 grade;
 uniform float bloom;
 uniform float lights;
@@ -603,4 +545,4 @@ void main() {
   float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
   c = mix( vec3( l ), c, grade.y );
   gl_FragColor = printColor(vec4( clamp( c, 0.0, 1.0 ), 1.0 ));
-}`})}async function Yt(){try{const e=await new it().setMeshoptDecoder(ft).loadAsync(ht),t=o=>{const r=e.scene.getObjectByName(o);r.updateWorldMatrix(!0,!1);const i=r.geometry.getAttribute("position"),c=new ct(new Float32Array(i.count*3),3),s=new y;for(let p=0;p<i.count;p++)s.fromBufferAttribute(i,p).applyMatrix4(r.matrixWorld),c.setXYZ(p,s.x,s.y,s.z);return r.geometry.setAttribute("position",c)};return{tower:t("tower"),lantern:t("lantern"),floodlight:t("floodlight")}}catch(e){return console.warn("[球場] 外周の設備",e),null}}async function J(e){const t=await fetch(e);if(!t.ok||!(t.headers.get("content-type")??"").startsWith("image"))throw new Error(`球場の絵を読み込めませんでした: ${e}`);const o=await createImageBitmap(await t.blob(),{imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"}),r=new Be(o);return r.flipY=!1,r.colorSpace=nt,r.generateMipmaps=!0,r.minFilter=lt,r.anisotropy=4,r.needsUpdate=!0,r}const Se=new Map;function Ce(e){const t=mt[e];if(!t)return Promise.resolve(null);const o=Se.get(e);if(o)return o;const i=(async()=>{if(!t.endsWith(".svg"))return J(t);const c=new Image;c.src=t,await c.decode();const s=new Be(c);return s.anisotropy=4,s.needsUpdate=!0,s})().catch(()=>(Se.delete(e),null));return Se.set(e,i),i}let de=null,me,Pe=null;function Ie(){return de?Promise.resolve():(me=void 0,Pe??=Promise.all([J(gt),Ce("explosions"),J(bt),J(xt).catch(()=>null),J(wt),Yt()]).then(([e,t,o,r,i,c])=>{const s=Tt();s.uniforms.map.value=e,s.uniforms.homeClub.value=t,o.wrapS=De,s.uniforms.hallMap.value=o,r&&(r.wrapS=De),s.uniforms.arcadeMap.value=r??o;const p=Ot(),S={geometry:It(p.seats),material:Ut(s.uniforms)};S.material.uniforms.map.value=i;const M=c&&jt(c,p.eaves),m={geometry:Vt(M?.heads??[]),material:Ht(s.uniforms,S.material.uniforms.time)};de={shape:p,material:s,crowd:S,shafts:m,skyline:M&&{geometry:M.geometry,material:Gt(s.uniforms)}}}).catch(e=>{throw me=e,Pe=null,e}),Pe)}function Nt(){if(de)return de;throw me||Ie()}const se=new Map;function Xt(e){const t=(o,r)=>{const i=se.get(o);if(i?.id===r)return i.job;const c=J(`${ut}/${r}.webp`).then(s=>{if(se.get(o)?.id!==r){s.image.close();return}const p=Et().mesh.material.uniforms[o],S=p.value;p.value=s,S.dispose(),S.image instanceof ImageBitmap&&S.image.close()}).catch(s=>{console.warn("[球場] 空中の像",s),se.get(o)?.id===r&&se.delete(o)});return se.set(o,{id:r,job:c}),c};return Promise.all([e&&Ce(e),t("ours","home"),e?t("theirs",e):void 0]).then(()=>{})}const Ee=new Map;function Zt(e){let t=Ee.get(e);return t||(t=J(e).catch(()=>(Ee.delete(e),null)),Ee.set(e,t)),t}const sa=Object.freeze(Object.defineProperty({__proto__:null,clubCrest:Ce,loadLaser:Xt,loadStage:Ie,loadWorldStands:Zt,readStage:Nt},Symbol.toStringTag,{value:"Module"}));export{Wt as F,zt as M,ue as P,yt as S,Zt as a,Q as b,Ce as c,aa as d,Xt as e,Ie as f,sa as g,Et as l,oa as m,ra as o,Nt as r,ta as s};
+}`})}async function Et(){try{const e=await new lt().setMeshoptDecoder(ct).loadAsync(tt),a=n=>{const r=e.scene.getObjectByName(n);r.updateWorldMatrix(!0,!1);const i=r.geometry.getAttribute("position"),c=new at(new Float32Array(i.count*3),3),o=new y;for(let v=0;v<i.count;v++)o.fromBufferAttribute(i,v).applyMatrix4(r.matrixWorld),c.setXYZ(v,o.x,o.y,o.z);return r.geometry.setAttribute("position",c)};return{tower:a("tower"),lantern:a("lantern"),floodlight:a("floodlight")}}catch(e){return console.warn("[球場] 外周の設備",e),null}}async function Q(e){const a=await fetch(e);if(!a.ok||!(a.headers.get("content-type")??"").startsWith("image"))throw new Error(`球場の絵を読み込めませんでした: ${e}`);const n=await createImageBitmap(await a.blob(),{imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"}),r=new Te(n);return r.flipY=!1,r.colorSpace=Qe,r.generateMipmaps=!0,r.minFilter=Je,r.anisotropy=4,r.needsUpdate=!0,r}const ze=new Map;function Se(e){const a=Ze[e];if(!a)return Promise.resolve(null);const n=ze.get(e);if(n)return n;const i=(async()=>{if(!a.endsWith(".svg"))return Q(a);const c=new Image;c.src=a,await c.decode();const o=new Te(c);return o.anisotropy=4,o.needsUpdate=!0,o})().catch(()=>(ze.delete(e),null));return ze.set(e,i),i}let fe=null,ve,Me=null;function De(){return fe?Promise.resolve():(ve=void 0,Me??=Promise.all([Q(ot),Se("explosions"),Q(rt),Q(nt).catch(()=>null),Q(st),Et()]).then(([e,a,n,r,i,c])=>{const o=ut();o.uniforms.map.value=e,o.uniforms.homeClub.value=a,n.wrapS=We,o.uniforms.hallMap.value=n,r&&(r.wrapS=We),o.uniforms.arcadeMap.value=r??n;const v=pt(),S={geometry:wt(v.seats),material:yt(o.uniforms)};S.material.uniforms.map.value=i;const z=c&&St(c,v.eaves),m={geometry:Mt(z?.heads??[]),material:At(o.uniforms,S.material.uniforms.time)};fe={shape:v,material:o,crowd:S,shafts:m,skyline:z&&{geometry:z.geometry,material:Pt(o.uniforms)}}}).catch(e=>{throw ve=e,Me=null,e}),Me)}function Ft(){if(fe)return fe;throw ve||De()}const re=new Map;function Wt(e){const a=(n,r)=>{const i=re.get(n);if(i?.id===r)return i.job;const c=Q(`${et}/${r}.webp`).then(o=>{if(re.get(n)?.id!==r){o.image.close();return}const v=Xe().mesh.material.uniforms[n],S=v.value;v.value=o,S.dispose(),S.image instanceof ImageBitmap&&S.image.close()}).catch(o=>{console.warn("[球場] 空中の像",o),re.get(n)?.id===r&&re.delete(n)});return re.set(n,{id:r,job:c}),c};return Promise.all([e&&Se(e),a("ours","home"),e?a("theirs",e):void 0]).then(()=>{})}const Ae=new Map;function Ct(e){let a=Ae.get(e);return a||(a=Q(e).catch(()=>(Ae.delete(e),null)),Ae.set(e,a)),a}const Bt=Object.freeze(Object.defineProperty({__proto__:null,clubCrest:Se,loadLaser:Wt,loadStage:De,loadWorldStands:Ct,readStage:Ft},Symbol.toStringTag,{value:"Module"}));export{ft as F,de as P,Wt as a,De as b,Se as c,Ct as l,Dt as m,$t as o,Ft as r,Bt as s};
